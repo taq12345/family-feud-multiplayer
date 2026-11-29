@@ -5,14 +5,13 @@ const router: IRouter = Router();
 
 router.get("/leaderboard", async (req, res) => {
   try {
-    const limit = Math.min(Math.max(parseInt(String(req.query.limit ?? "100"), 10) || 100, 1), 500);
     const mode = String(req.query.mode ?? "multiplayer").toLowerCase();
     if (mode === "solo") {
-      const rows = await getSoloLeaderboard(limit);
+      const rows = await getSoloLeaderboard();
       res.json({ mode: "solo", leaderboard: rows });
       return;
     }
-    const rows = await getMultiplayerLeaderboard(limit);
+    const rows = await getMultiplayerLeaderboard();
     res.json({ mode: "multiplayer", leaderboard: rows });
   } catch (err) {
     console.error("[leaderboard]", err);

@@ -179,7 +179,8 @@ export interface SoloLeaderboardRow {
   totalPoints: number;
 }
 
-export async function getMultiplayerLeaderboard(limit = 100): Promise<MultiplayerLeaderboardRow[]> {
+// Returns every ranked player; the leaderboard has no row limit.
+export async function getMultiplayerLeaderboard(): Promise<MultiplayerLeaderboardRow[]> {
   const rows = await db
     .select({
       userId: usersTable.id,
@@ -206,8 +207,7 @@ export async function getMultiplayerLeaderboard(limit = 100): Promise<Multiplaye
       OR ${userStatsTable.wrongGuesses} > 0
       OR ${userStatsTable.successfulSteals} > 0
     )`)
-    .orderBy(desc(userStatsTable.totalPoints), desc(userStatsTable.gamesWon))
-    .limit(limit);
+    .orderBy(desc(userStatsTable.totalPoints), desc(userStatsTable.gamesWon));
 
   return rows.map(r => ({
     userId: r.userId,
@@ -224,7 +224,8 @@ export async function getMultiplayerLeaderboard(limit = 100): Promise<Multiplaye
   }));
 }
 
-export async function getSoloLeaderboard(limit = 100): Promise<SoloLeaderboardRow[]> {
+// Returns every ranked player; the leaderboard has no row limit.
+export async function getSoloLeaderboard(): Promise<SoloLeaderboardRow[]> {
   const rows = await db
     .select({
       userId: usersTable.id,
@@ -241,8 +242,7 @@ export async function getSoloLeaderboard(limit = 100): Promise<SoloLeaderboardRo
       OR ${userStatsTable.soloCorrectGuesses} > 0
       OR ${userStatsTable.soloWrongGuesses} > 0
     )`)
-    .orderBy(desc(userStatsTable.soloTotalPoints), desc(userStatsTable.soloCorrectGuesses))
-    .limit(limit);
+    .orderBy(desc(userStatsTable.soloTotalPoints), desc(userStatsTable.soloCorrectGuesses));
 
   return rows.map(r => ({
     userId: r.userId,
