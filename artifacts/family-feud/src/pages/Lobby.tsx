@@ -64,6 +64,8 @@ interface Room {
   team2Score: number;
   currentRound: number;
   totalRounds: number;
+  /** Set while the room is playing AI-generated questions on a custom topic. */
+  customTopic?: string | null;
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -75,6 +77,11 @@ function StatusBadge({ status }: { status: string }) {
     playing: {
       label: "Live",
       cls: "bg-amber-500/20 text-amber-400 border-amber-500/30",
+    },
+    // All rounds played; waiting for the host to start a new game.
+    finished: {
+      label: "Game over",
+      cls: "bg-slate-500/20 text-slate-300 border-slate-400/30",
     },
   };
   const c = config[status] ?? config.playing;
@@ -834,25 +841,6 @@ export default function Lobby() {
             >
               <Trophy className="w-4 h-4" />
             </button>
-            <button
-              onClick={() => {
-                playClickSound();
-                setRefreshSpinKey((key) => key + 1);
-                void loadRooms();
-              }}
-              className="p-2 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 hover:text-white hover:bg-emerald-500/25 hover:border-emerald-400/60 hover:shadow-[0_0_15px_rgba(16,185,129,0.35)] transition-all"
-              title="Refresh"
-            >
-              <RefreshCw
-                key={refreshSpinKey}
-                className={
-                  refreshSpinKey === 0
-                    ? "w-4 h-4"
-                    : "w-4 h-4 animate-[spin_0.65s_cubic-bezier(0.22,1,0.36,1)]"
-                }
-              />
-            </button>
-
             <AuthHeaderButton />
 
             {/* Mobile-only "More" menu — collapses secondary buttons that are hidden on small screens */}
@@ -1213,16 +1201,37 @@ export default function Lobby() {
           </Dialog>
         </div>
 
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <Users className="w-5 h-5 text-slate-400" />
-            <h2 className="text-base font-semibold text-slate-200">
+        <div className="flex items-center justify-between gap-3 mb-6">
+          <div className="flex items-center gap-3 min-w-0">
+            <Users className="w-5 h-5 text-slate-400 shrink-0" />
+            <h2 className="text-base font-semibold text-slate-200 truncate">
               Available Rooms
             </h2>
             <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-xs text-slate-400 font-medium">
               {rooms.length}
             </span>
           </div>
+          {/* Icon-only with a 40px tap target on phones; icon + label from sm up. */}
+          <button
+            onClick={() => {
+              playClickSound();
+              setRefreshSpinKey((key) => key + 1);
+              void loadRooms();
+            }}
+            className="shrink-0 inline-flex items-center justify-center gap-2 h-10 w-10 sm:h-9 sm:w-auto sm:px-3 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-sm font-medium hover:text-white hover:bg-emerald-500/25 hover:border-emerald-400/60 hover:shadow-[0_0_15px_rgba(16,185,129,0.35)] transition-all"
+            title="Refresh rooms"
+            aria-label="Refresh rooms"
+          >
+            <RefreshCw
+              key={refreshSpinKey}
+              className={
+                refreshSpinKey === 0
+                  ? "w-4 h-4"
+                  : "w-4 h-4 animate-[spin_0.65s_cubic-bezier(0.22,1,0.36,1)]"
+              }
+            />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
         </div>
 
         {isLoading ? (
@@ -1266,17 +1275,29 @@ export default function Lobby() {
                   }`}
                 >
                   <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
-                  <div className="relative p-4 sm:p-5">
+                  <div className="relative h-full flex flex-col p-4 sm:p-5">
                     <div className="flex items-start justify-between gap-2 mb-1">
                       <h3 className="font-bold text-white text-base leading-tight truncate">
                         {room.name}
                       </h3>
                       <StatusBadge status={room.status} />
                     </div>
-                    <p className="text-xs text-slate-500 mb-4">
+                    <p className={`text-xs text-slate-500 ${room.customTopic ? "mb-2" : "mb-4"}`}>
                       Host:{" "}
                       <span className="text-slate-400">{room.hostName}</span>
                     </p>
+                    {room.customTopic && (
+                      <div className="flex mb-4 min-w-0">
+                        <span
+                          className="inline-flex items-center gap-1.5 max-w-full px-2.5 py-1 rounded-full bg-pink-500/15 border border-pink-400/40 text-pink-300 text-xs font-medium"
+                          title={`Custom topic: ${room.customTopic}`}
+                        >
+                          <Wand2 className="w-3 h-3 shrink-0" />
+                          <span className="shrink-0 text-pink-400/80">Topic:</span>
+                          <span className="truncate font-semibold">{room.customTopic}</span>
+                        </span>
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-3 gap-2 mb-4">
                       <div className="rounded-xl bg-rose-500/10 border border-rose-500/20 p-2.5 text-center">
@@ -1302,7 +1323,9 @@ export default function Lobby() {
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between text-xs text-slate-500 mb-4">
+                    {/* mt-auto keeps this row and the Join button at the card's
+                        bottom, so buttons line up when only some cards show a topic. */}
+                    <div className="mt-auto flex items-center justify-between text-xs text-slate-500 mb-4">
                       <div className="flex items-center gap-1">
                         <Users className="w-3 h-3" />
                         {room.playerCount}/{room.maxPlayers}

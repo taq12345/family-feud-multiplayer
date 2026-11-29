@@ -52,6 +52,8 @@ export interface GameState {
   playingDesignatedPlayerId: string | null;
   playingUsedPlayerIds: Set<string>;
   questions: SurveyQuestion[];
+  /** Topic of the AI-generated questions being played, or null for classic questions. Shown on the room's lobby card. */
+  customTopic: string | null;
   usedQuestionIds: Set<number>;
   wrongAnswers: Set<string>;
   /** Normalized submissions that already scored this question (repeat = wrong, sync). */
@@ -112,6 +114,7 @@ export function createGameState(
     playingDesignatedPlayerId: null,
     playingUsedPlayerIds: new Set(),
     questions: allQuestions,
+    customTopic: null,
     usedQuestionIds: new Set(),
     wrongAnswers: new Set(),
     correctSubmissionNorms: new Set(),

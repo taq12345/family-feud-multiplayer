@@ -36,7 +36,10 @@ export function getLobbyRooms() {
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
     .map(s => {
       const host = Array.from(s.players.values()).find(p => p.isHost);
-      const dbStatus = s.status === "waiting" ? "waiting" : s.status === "finished" ? "finished" : "playing";
+      // After the last round the room stays in "between_rounds" until the host
+      // starts a new game, so that counts as finished, not live.
+      const gameOver = s.status === "finished" || (s.status === "between_rounds" && s.currentRound >= s.totalRounds);
+      const dbStatus = s.status === "waiting" ? "waiting" : gameOver ? "finished" : "playing";
       return {
         id: s.roomId,
         name: s.roomName,
@@ -50,6 +53,7 @@ export function getLobbyRooms() {
         team2Score: s.team2Score,
         currentRound: s.currentRound,
         totalRounds: s.totalRounds,
+        customTopic: s.customTopic ?? null,
         createdAt: s.createdAt,
       };
     });
@@ -271,6 +275,7 @@ async function skipFaceoffRound(io: SocketServer, state: GameState, roomId: stri
   } else {
     // Final round ended as a skipped faceoff — still credit the overall game winner.
     creditGameEnd(state).catch(() => {});
+    broadcastLobbyUpdate();
   }
 }
 
@@ -666,7 +671,6 @@ export function setupSocketHandlers(io: SocketServer) {
       try {
         await db.update(roomsTable).set({ status: "playing" }).where(eq(roomsTable.id, roomId));
       } catch { /* non-fatal — game state is in memory */ }
-      broadcastLobbyUpdate();
       bumpRoomActivity(io, roomId);
 
       const question = getNextQuestion(state);
@@ -687,6 +691,8 @@ export function setupSocketHandlers(io: SocketServer) {
       startFaceoffAnswerTimer(io, roomId);
 
       io.to(roomId).emit("game_state", serializeGameState(state));
+      // After the status change, so the home page shows the room as live.
+      broadcastLobbyUpdate();
     });
 
     const customQuestionsInFlight = new Set<string>();
@@ -847,13 +853,14 @@ export function setupSocketHandlers(io: SocketServer) {
 
       // Overwrite the question pool with AI-generated questions
       freshState.questions = result.questions;
+      // Capped so an oversized topic can't bloat the room list sent to every home page.
+      freshState.customTopic = trimmedTopic.slice(0, 80);
       freshState.usedQuestionIds = new Set();
 
       // Auto-start — same logic as start_game
       try {
         await db.update(roomsTable).set({ status: "playing" }).where(eq(roomsTable.id, roomId));
       } catch { /* non-fatal — game state is in memory */ }
-      broadcastLobbyUpdate();
 
       const question = getNextQuestion(freshState);
       if (!question) {
@@ -876,6 +883,8 @@ export function setupSocketHandlers(io: SocketServer) {
       startFaceoffAnswerTimer(io, roomId);
 
       io.to(roomId).emit("game_state", serializeGameState(freshState));
+      // After the status change, so the home page shows the room as live.
+      broadcastLobbyUpdate();
     });
 
     socket.on("restart_game", async ({ roomId }: { roomId: string }) => {
@@ -905,6 +914,7 @@ export function setupSocketHandlers(io: SocketServer) {
       const freshQuestions = gameplayQuestions.filter(q => !previouslyUsed.has(q.id));
       const staleQuestions = gameplayQuestions.filter(q => previouslyUsed.has(q.id));
       state.questions = [...shuffle(freshQuestions), ...shuffle(staleQuestions)];
+      state.customTopic = null;
       state.usedQuestionIds = new Set();
 
       // Reset all game state to initial "waiting" values — players keep their teams
@@ -945,6 +955,7 @@ export function setupSocketHandlers(io: SocketServer) {
       } catch { /* non-fatal — game state is in memory */ }
 
       io.to(roomId).emit("game_state", serializeGameState(state));
+      broadcastLobbyUpdate();
     });
 
     socket.on("faceoff_answer", async ({ roomId, answer }: { roomId: string; answer: string }) => {
@@ -1528,6 +1539,7 @@ async function endRound(io: SocketServer, state: GameState, roomId: string, winn
   creditRoundEnd(state, winningTeam).catch(() => {});
   if (state.currentRound >= state.totalRounds) {
     creditGameEnd(state).catch(() => {});
+    broadcastLobbyUpdate();
   }
 
   // Auto-advance to next round if host doesn't click within 15 seconds.
