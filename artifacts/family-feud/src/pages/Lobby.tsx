@@ -1201,24 +1201,22 @@ export default function Lobby() {
           </Dialog>
         </div>
 
-        <div className="flex items-center justify-between gap-3 mb-6">
-          <div className="flex items-center gap-3 min-w-0">
-            <Users className="w-5 h-5 text-slate-400 shrink-0" />
-            <h2 className="text-base font-semibold text-slate-200 truncate">
-              Available Rooms
-            </h2>
-            <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-xs text-slate-400 font-medium">
-              {rooms.length}
-            </span>
-          </div>
-          {/* Icon-only with a 40px tap target on phones; icon + label from sm up. */}
+        <div className="flex items-center gap-3 mb-6 min-w-0">
+          <Users className="w-5 h-5 text-slate-400 shrink-0" />
+          <h2 className="text-base font-semibold text-slate-200 truncate">
+            Available Rooms
+          </h2>
+          <span className="shrink-0 px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-xs text-slate-400 font-medium">
+            {rooms.length}
+          </span>
+          {/* Sits right after the room count. Icon only on phones; icon + label from sm up. */}
           <button
             onClick={() => {
               playClickSound();
               setRefreshSpinKey((key) => key + 1);
               void loadRooms();
             }}
-            className="shrink-0 inline-flex items-center justify-center gap-2 h-10 w-10 sm:h-9 sm:w-auto sm:px-3 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-sm font-medium hover:text-white hover:bg-emerald-500/25 hover:border-emerald-400/60 hover:shadow-[0_0_15px_rgba(16,185,129,0.35)] transition-all"
+            className="shrink-0 inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:w-auto sm:h-8 sm:px-2.5 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-xs font-medium hover:text-white hover:bg-emerald-500/25 hover:border-emerald-400/60 hover:shadow-[0_0_15px_rgba(16,185,129,0.35)] transition-all"
             title="Refresh rooms"
             aria-label="Refresh rooms"
           >
