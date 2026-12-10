@@ -735,7 +735,7 @@ export const BLOG_POSTS: BlogPost[] = [
     faq: [
       {
         q: "Is there a cost for using it at work?",
-        a: "No. Friendly Feud is free and has no premium tier. The site may show ads on its content pages, but never inside game rooms.",
+        a: "No. Friendly Feud is free and has no premium tier. The site is supported by advertising. Inside game rooms, ads only appear at natural breaks (before a game, between rounds and at the end), never while someone is answering.",
       },
       {
         q: "Can we play with more than ten people?",
@@ -835,7 +835,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         type: "p",
         text:
-          "No student needs an account. Nicknames live in the browser and on the server only for the duration of the game session, after which they are removed. Full details are in the [privacy policy](/privacy). No ads are shown inside game rooms.",
+          "No student needs an account. Nicknames live in the browser and on the server only for the duration of the game session, after which they are removed. Full details are in the [privacy policy](/privacy). Inside game rooms, ads only appear at natural breaks (before a game, between rounds and at the end), never while students are answering.",
       },
     ],
   },

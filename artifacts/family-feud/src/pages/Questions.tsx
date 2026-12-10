@@ -4,6 +4,7 @@ import { ArrowRight, Shuffle, Sparkles, Tv2 } from "lucide-react";
 import { SEO } from "../components/SEO";
 import { ContentPageLayout } from "../components/ContentPageLayout";
 import { AdUnit } from "../components/AdSense";
+import AdsterraWidget from "../components/AdsterraWidget";
 import { QuestionBoard, SUGGESTED_POINTS_NOTE } from "../components/QuestionBoard";
 import { playClickSound } from "../lib/sounds";
 import { canonicalUrl } from "../lib/site";
@@ -53,6 +54,9 @@ export default function Questions() {
         </header>
 
         <AdUnit slot="articleTop" className="mb-8" />
+        <div className="mb-8">
+          <AdsterraWidget />
+        </div>
 
         <section className="mb-8" aria-labelledby="themes-heading">
           <h2 id="themes-heading" className="text-xl font-bold text-white mb-1">
