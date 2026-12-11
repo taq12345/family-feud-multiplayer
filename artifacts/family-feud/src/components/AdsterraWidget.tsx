@@ -19,6 +19,9 @@ type BannerConfig = (typeof BANNERS)[keyof typeof BANNERS];
 
 // Rails only fit beside the page column on very wide screens (Tailwind 2xl).
 const RAIL_MIN_VIEWPORT = 1536;
+// Rails are pinned at top-32 (128px) and 600px tall; on shorter windows their
+// bottom would be cut off, since fixed elements don't scroll.
+const RAIL_MIN_HEIGHT = 760;
 const MOBILE_MAX_VIEWPORT = 768;
 // Start loading slightly before the slot scrolls into view.
 const LOAD_MARGIN = "200px 0px";
@@ -87,11 +90,15 @@ type AdsterraVariant =
 export default function AdsterraWidget({
   variant = "native",
   hideOnPhone = false,
+  minViewportHeight = 0,
   label = false,
 }: {
   variant?: AdsterraVariant;
   /** Render nothing on phone-width screens. */
   hideOnPhone?: boolean;
+  /** Render nothing when the window is shorter than this (px). For slots in
+   *  screens fixed to the window height, where an ad would squeeze the game. */
+  minViewportHeight?: number;
   /** Show a small "Advertisement" caption, so the ad reads as separate from
    *  the game UI around it. */
   label?: boolean;
@@ -101,10 +108,16 @@ export default function AdsterraWidget({
   const [viewportWidth, setViewportWidth] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth : Number.POSITIVE_INFINITY,
   );
+  const [viewportHeight, setViewportHeight] = useState(() =>
+    typeof window !== "undefined" ? window.innerHeight : Number.POSITIVE_INFINITY,
+  );
   const [inView, setInView] = useState(false);
 
   useEffect(() => {
-    const update = () => setViewportWidth(window.innerWidth);
+    const update = () => {
+      setViewportWidth(window.innerWidth);
+      setViewportHeight(window.innerHeight);
+    };
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
@@ -130,8 +143,9 @@ export default function AdsterraWidget({
   const suppressed =
     isMobileApp ||
     (typeof window !== "undefined" && !!window.__PRERENDER_INJECTED) ||
-    (variant === "rail" && viewportWidth < RAIL_MIN_VIEWPORT) ||
-    (hideOnPhone && isPhone);
+    (variant === "rail" && (viewportWidth < RAIL_MIN_VIEWPORT || viewportHeight < RAIL_MIN_HEIGHT)) ||
+    (hideOnPhone && isPhone) ||
+    viewportHeight < minViewportHeight;
 
   // Load the ad only once its slot is actually on screen. Slots inside hidden
   // or clipped containers never intersect, so they never count an impression

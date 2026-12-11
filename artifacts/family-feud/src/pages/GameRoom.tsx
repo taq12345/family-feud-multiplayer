@@ -15,6 +15,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Tooltip, TooltipContent, TooltipTrigger } from "../components/ui/tooltip";
 
 const REVEAL_STAGGER_MS = 2000;
+// Multiplayer rooms are fixed to the window height and the answer board takes
+// whatever space is left, so a break ad (~110px with its label) only shows on
+// windows tall enough to keep the board readable. Short laptops and phones
+// held sideways skip it.
+const ROOM_BREAK_AD_MIN_HEIGHT = 800;
 
 function StrikeDisplay({ strikes }: { strikes: number }) {
   return (
@@ -1203,10 +1208,12 @@ export default function GameRoom() {
               </div>
             )}
 
-            {/* Ad at the pre-game pause, spaced away from the start buttons. */}
+            {/* Ad at the pre-game pause, spaced away from the start buttons.
+                Not on phones: the room is fixed to the screen height, so a
+                300x250 would be cut off and squeeze the game. */}
             {gameState.status === "waiting" && !isSolo && (
               <div className="pt-3">
-                <AdsterraWidget variant="banner" label />
+                <AdsterraWidget variant="banner" hideOnPhone minViewportHeight={ROOM_BREAK_AD_MIN_HEIGHT} label />
               </div>
             )}
 
@@ -1517,11 +1524,18 @@ export default function GameRoom() {
 
             {/* Ad at the between-rounds pause (it remounts each round, so no
                 forced refresh). Solo already has a banner above the board, so
-                it only gets this one at game over. */}
+                it only gets this one at game over. Multiplayer rooms are fixed
+                to the screen height, so on phones a 300x250 here would hide the
+                answer board and be cut off; solo pages scroll, so they keep it. */}
             {gameState.status === "between_rounds" &&
               (!isSolo || gameState.currentRound >= gameState.totalRounds) && (
               <div className="pt-3">
-                <AdsterraWidget variant="banner" label />
+                <AdsterraWidget
+                  variant="banner"
+                  hideOnPhone={!isSolo}
+                  minViewportHeight={isSolo ? 0 : ROOM_BREAK_AD_MIN_HEIGHT}
+                  label
+                />
               </div>
             )}
 
